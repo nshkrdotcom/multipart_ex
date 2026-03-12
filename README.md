@@ -2,14 +2,23 @@
   <img src="assets/multipart_ex.svg" alt="multipart_ex" width="400" />
 </p>
 
-# multipart_ex
+# MultipartEx
 
-Client-agnostic multipart/form-data builder with explicit file inputs, streaming
-encoding, and flexible serialization strategies.
+<p align="center">
+  <a href="https://hex.pm/packages/multipart_ex"><img alt="Hex.pm" src="https://img.shields.io/hexpm/v/multipart_ex.svg"></a>
+  <a href="https://hexdocs.pm/multipart_ex"><img alt="HexDocs" src="https://img.shields.io/badge/docs-hexdocs-blue.svg"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
+</p>
+
+Client-agnostic `multipart/form-data` construction for Elixir.
+
+`multipart_ex` builds multipart payloads from plain forms or manual `%Multipart{}`
+and `%Multipart.Part{}` structs, keeps file inputs explicit, and emits either
+iodata or streams depending on the parts involved.
 
 ## Installation
 
-Add `multipart_ex` to your list of dependencies in `mix.exs`:
+Add `multipart_ex` to your dependencies:
 
 ```elixir
 def deps do
@@ -19,7 +28,9 @@ def deps do
 end
 ```
 
-## Quick start
+The optional `mime` dependency improves `Content-Type` inference for file parts.
+
+## Quick Start
 
 ```elixir
 form = %{
@@ -29,25 +40,39 @@ form = %{
 }
 
 multipart = Multipart.from_form(form)
-{content_type, body} = Multipart.Encoder.encode(multipart)
-
 headers = Multipart.Encoder.headers(multipart)
-# Send `headers` + `body` with your HTTP client.
+{content_type, body} = Multipart.Encoder.encode(multipart)
 ```
 
-## Explicit file inputs only
+If every part is in memory, `body` is iodata. If any part is streamed, `body`
+is a stream.
 
-Bare strings are never treated as file paths. Use an explicit tuple:
+## Core Features
+
+- Explicit file handling. Bare strings are never treated as paths.
+- Flexible serialization for nested maps and lists.
+- Ordered pair lists stay ordered, including duplicate keys.
+- Manual `%Multipart{}` and embedded `%Multipart.Part{}` values are supported.
+- Boundaries are validated and remain stable even for manually-built structs
+  without a boundary.
+- Part headers and disposition parameters reject control characters to prevent
+  multipart header injection.
+
+## File Inputs
+
+Use one of the explicit file shapes:
 
 ```elixir
 %{avatar: {:path, "/tmp/avatar.png"}}
 %{avatar: {:content, File.read!("/tmp/avatar.png"), "avatar.png"}}
+%{avatar: {"avatar.png", "raw-bytes"}}
 %{avatar: {"avatar.png", "raw-bytes", "image/png"}}
+%{avatar: {"avatar.png", "raw-bytes", "image/png", [{"x-upload-id", "123"}]}}
 ```
 
-## Serialization strategies
+## Serialization
 
-`Multipart.Form.serialize/2` supports multiple key formats:
+`Multipart.Form.serialize/2` supports three strategies:
 
 ```elixir
 Multipart.Form.serialize(%{user: %{name: "Sam"}}, strategy: :bracket)
@@ -56,13 +81,16 @@ Multipart.Form.serialize(%{user: %{name: "Sam"}}, strategy: :bracket)
 Multipart.Form.serialize(%{user: %{name: "Sam"}}, strategy: :dot)
 # => [{"user.name", "Sam"}]
 
-Multipart.Form.serialize(%{user: %{name: "Sam"}}, strategy: :flat)
-# => raises on nested structures
+Multipart.Form.serialize(%{name: "Sam"}, strategy: :flat)
+# => [{"name", "Sam"}]
 ```
 
 List handling for dot strategy:
 
 ```elixir
+Multipart.Form.serialize(%{roles: ["admin", "staff"]}, strategy: :dot)
+# => [{"roles", "admin"}, {"roles", "staff"}]
+
 Multipart.Form.serialize(%{roles: ["admin", "staff"]},
   strategy: :dot,
   list_format: :index
@@ -77,39 +105,97 @@ Multipart.Form.serialize(%{name: nil, age: "10"}, nil: :skip)
 Multipart.Form.serialize(%{name: nil, age: "10"}, nil: :empty)
 ```
 
-## Streaming and content length
-
-Multipart bodies stream whenever any part is stream-based. If all part sizes are
-known, `Multipart.Encoder.content_length/1` returns `{:ok, length}`.
-
-## MIME type inference
-
-If the optional `mime` dependency is available, file parts infer a
-`Content-Type` from the filename. Otherwise, `application/octet-stream` is used.
-
-## Finch adapter
+Ordered pair lists are preserved exactly:
 
 ```elixir
-{headers, body} = Multipart.Adapter.Finch.build(form)
+Multipart.Form.serialize([{"beta", "2"}, {"alpha", "1"}, {"beta", "3"}])
+# => [{"beta", "2"}, {"alpha", "1"}, {"beta", "3"}]
+```
 
+Struct values are treated as leaves. This keeps scalar structs like `Date`
+intact and lets `%Multipart.Part{}` values pass through to `to_parts/2`.
+
+## Manual Parts And Multiparts
+
+You can embed parts directly in a form:
+
+```elixir
+form = %{
+  metadata: "visible",
+  attachment: Multipart.Part.file("attachment", {"report.txt", "hello"})
+}
+
+multipart = Multipart.from_form(form)
+```
+
+Or assemble the multipart payload yourself:
+
+```elixir
+parts = [
+  Multipart.Part.form("name", "Ada"),
+  Multipart.Part.file("avatar", {:path, "/tmp/avatar.png"})
+]
+
+multipart = %Multipart{parts: parts}
+{content_type, body} = Multipart.Encoder.encode(multipart)
+```
+
+If a manual `%Multipart{}` omits the boundary, the library derives a stable,
+validated boundary from the struct so headers and body stay consistent.
+
+## Content Length
+
+`Multipart.Encoder.content_length/1` returns `{:ok, length}` when every part
+size is known, otherwise `:unknown`.
+
+```elixir
+case Multipart.Encoder.content_length(multipart) do
+  {:ok, length} -> [{"content-length", Integer.to_string(length)}]
+  :unknown -> []
+end
+```
+
+`Multipart.Encoder.headers/1` includes `content-length` automatically when it
+can be computed.
+
+## Adapters
+
+### Finch
+
+```elixir
+{headers, {:stream, body}} = Multipart.Adapter.Finch.build(form)
 Finch.build(:post, "https://example.com/upload", headers, body)
 ```
 
-## Req adapter
+### Req
 
 ```elixir
 opts = Multipart.Adapter.Req.request_opts(form)
 Req.post!("https://example.com/upload", opts)
 ```
 
-Or attach as a request step:
+Or attach via a step:
 
 ```elixir
 step = Multipart.Adapter.Req.step(form)
-request = %{headers: []}
-request = step.(request)
+request = step.(%{headers: []})
 ```
+
+## Safety Notes
+
+- Multipart boundaries are validated against a conservative RFC 2046-safe
+  character set.
+- Header names, header values, field names, and filenames reject control
+  characters.
+- Bare strings are treated as field values, never as filesystem paths.
 
 ## Documentation
 
-Run `mix docs` and open `doc/index.html`.
+Generate local docs with:
+
+```bash
+mix docs
+```
+
+HexDocs navigation includes the README, focused guides under `guides/`, grouped
+API modules, and the changelog.

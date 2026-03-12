@@ -61,4 +61,33 @@ defmodule Multipart.EncoderTest do
 
     assert :unknown == Encoder.content_length(multipart)
   end
+
+  test "rejects control characters in disposition params" do
+    part = %Part{
+      body: "x",
+      params: %{"name" => "file", "filename" => "bad\r\nX-Injected: 1"},
+      size: 1
+    }
+
+    multipart = %Multipart{parts: [part], boundary: "boundary"}
+
+    assert_raise ArgumentError, ~r/control characters/i, fn ->
+      Encoder.encode(multipart)
+    end
+  end
+
+  test "rejects control characters in custom part headers during encoding" do
+    part = %Part{
+      body: "x",
+      headers: [{"X-Test", "ok\r\nX-Injected: 1"}],
+      params: %{"name" => "numbers"},
+      size: 1
+    }
+
+    multipart = %Multipart{parts: [part], boundary: "boundary"}
+
+    assert_raise ArgumentError, ~r/control characters/i, fn ->
+      Encoder.encode(multipart)
+    end
+  end
 end

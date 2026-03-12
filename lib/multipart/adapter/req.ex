@@ -1,6 +1,9 @@
 defmodule Multipart.Adapter.Req do
   @moduledoc """
   Req adapter helpers for multipart bodies.
+
+  Produces request options or mutates a request struct/map with multipart
+  headers and a streaming body.
   """
 
   alias Multipart.Encoder
@@ -8,6 +11,7 @@ defmodule Multipart.Adapter.Req do
   @doc """
   Build Req request options with multipart headers and body.
   """
+  @doc group: "Integration"
   @spec request_opts(Multipart.t() | Multipart.form() | [Multipart.Part.t()], keyword()) ::
           keyword()
   def request_opts(input, opts \\ []) do
@@ -23,6 +27,7 @@ defmodule Multipart.Adapter.Req do
   @doc """
   Return a request step that attaches multipart headers and body.
   """
+  @doc group: "Integration"
   @spec step(Multipart.t() | Multipart.form() | [Multipart.Part.t()], keyword()) ::
           (map() -> map())
   def step(input, opts \\ []) do
@@ -32,6 +37,7 @@ defmodule Multipart.Adapter.Req do
   @doc """
   Attach multipart headers and body to a request map or struct.
   """
+  @doc group: "Integration"
   @spec attach(map(), Multipart.t() | Multipart.form() | [Multipart.Part.t()], keyword()) :: map()
   def attach(request, input, opts \\ []) do
     request_opts = request_opts(input, opts)

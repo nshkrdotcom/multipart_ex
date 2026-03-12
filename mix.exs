@@ -27,7 +27,7 @@ defmodule Multipart.MixProject do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:crypto, :logger]
     ]
   end
 
@@ -56,9 +56,10 @@ defmodule Multipart.MixProject do
       licenses: ["Apache-2.0"],
       links: %{
         "GitHub" => @source_url,
+        "HexDocs" => "https://hexdocs.pm/multipart_ex",
         "Changelog" => "#{@source_url}/blob/master/CHANGELOG.md"
       },
-      files: ~w(lib assets CHANGELOG.md README.md mix.exs LICENSE),
+      files: ~w(lib CHANGELOG.md README.md mix.exs LICENSE),
       maintainers: ["nshkrdotcom"]
     ]
   end
@@ -66,17 +67,40 @@ defmodule Multipart.MixProject do
   defp docs do
     [
       main: "readme",
-      name: "Multipart",
+      name: "MultipartEx",
       source_ref: "v#{@version}",
       source_url: @source_url,
       homepage_url: @source_url,
       logo: "assets/multipart_ex.svg",
       assets: %{"assets" => "assets"},
-      extras: ["README.md", "CHANGELOG.md"],
+      extras: docs_extras(),
       groups_for_extras: [
-        Guides: ["README.md"],
+        "Getting Started": ["README.md"],
+        Guides: Path.wildcard("guides/*.md"),
         "Release Notes": ["CHANGELOG.md"]
-      ]
+      ],
+      groups_for_modules: [
+        "Core API": [
+          Multipart,
+          Multipart.Form,
+          Multipart.Part,
+          Multipart.Files,
+          Multipart.Encoder
+        ],
+        Adapters: ~r/^Multipart\.Adapter\./
+      ],
+      nest_modules_by_prefix: [Multipart.Adapter]
+    ]
+  end
+
+  defp docs_extras do
+    [
+      "README.md",
+      "guides/serialization.md",
+      "guides/security.md",
+      "guides/adapters.md",
+      "guides/release.md",
+      "CHANGELOG.md"
     ]
   end
 end

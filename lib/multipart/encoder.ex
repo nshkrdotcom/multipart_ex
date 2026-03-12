@@ -1,6 +1,9 @@
 defmodule Multipart.Encoder do
   @moduledoc """
   Multipart encoder with streaming support.
+
+  Encoding validates and normalizes parts before emitting the payload so
+  manually-built structs follow the same safety rules as generated ones.
   """
 
   alias Multipart.Part
@@ -12,6 +15,7 @@ defmodule Multipart.Encoder do
   @doc """
   Encode a multipart into `{content_type, body}`.
   """
+  @doc group: "Encoding"
   @spec encode(Multipart.t()) :: {binary(), body()}
   def encode(%Multipart{} = multipart) do
     multipart = Multipart.build(multipart)
@@ -31,6 +35,7 @@ defmodule Multipart.Encoder do
   @doc """
   Return the content length when all part sizes are known.
   """
+  @doc group: "Inspection"
   @spec content_length(Multipart.t()) :: {:ok, non_neg_integer()} | :unknown
   def content_length(%Multipart{} = multipart) do
     multipart = Multipart.build(multipart)
@@ -47,9 +52,11 @@ defmodule Multipart.Encoder do
   @doc """
   Build request headers for a multipart body.
   """
+  @doc group: "Headers"
   @spec headers(Multipart.t()) :: [{binary(), binary()}]
   def headers(%Multipart{} = multipart) do
-    content_type = Multipart.content_type(multipart)
+    multipart = Multipart.build(multipart)
+    content_type = "multipart/form-data; boundary=#{multipart.boundary}"
 
     headers = [{"content-type", content_type}]
 
@@ -65,6 +72,7 @@ defmodule Multipart.Encoder do
   @doc """
   Normalize iodata or stream bodies into a stream.
   """
+  @doc group: "Encoding"
   @spec to_stream(body()) :: Enumerable.t()
   def to_stream(body) do
     cond do

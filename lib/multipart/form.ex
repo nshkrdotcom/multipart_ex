@@ -1,6 +1,13 @@
 defmodule Multipart.Form do
   @moduledoc """
   Serialize nested form data into flat key/value pairs.
+
+  Maps are flattened deterministically by key. Ordered pair lists are preserved
+  as given, which keeps duplicate keys and their relative order intact.
+
+  Struct values are treated as leaf values. `%Multipart.Part{}` values stay
+  intact so they can be embedded directly inside a form and converted later by
+  `to_parts/2`.
   """
 
   alias Multipart.Part
@@ -18,19 +25,20 @@ defmodule Multipart.Form do
     * `:list_format` - `:repeat` (default), `:index`, or `:dot_index` (dot only)
     * `:nil` - `:skip` (default) or `:empty`
   """
+  @doc group: "Serialization"
   @spec serialize(map() | keyword() | [{term(), term()}], keyword()) :: [{binary(), term()}]
   def serialize(form, opts \\ []) do
     options = normalize_options(opts)
 
     form
     |> normalize_form()
-    |> Enum.sort_by(fn {key, _value} -> to_string(key) end)
     |> Enum.flat_map(fn {key, value} -> serialize_value(to_string(key), value, options) end)
   end
 
   @doc """
   Convert a form into multipart parts.
   """
+  @doc group: "Construction"
   @spec to_parts(map() | keyword() | [{term(), term()}], keyword()) :: [Part.t()]
   def to_parts(form, opts \\ []) do
     form
@@ -63,6 +71,8 @@ defmodule Multipart.Form do
 
   defp serialize_value(_key, nil, %{nil_mode: :skip}), do: []
   defp serialize_value(key, nil, %{nil_mode: :empty}), do: [{key, ""}]
+  defp serialize_value(key, %Part{} = value, _options), do: [{key, value}]
+  defp serialize_value(key, %{__struct__: _} = value, _options), do: [{key, value}]
 
   defp serialize_value(key, value, %{strategy: :flat}) when is_map(value) or is_list(value) do
     raise ArgumentError,
@@ -114,7 +124,15 @@ defmodule Multipart.Form do
     }
   end
 
-  defp normalize_form(form) when is_map(form), do: Map.to_list(form)
+  defp normalize_form(%{__struct__: module}) do
+    raise ArgumentError, "form must be a map or keyword list, got struct: #{inspect(module)}"
+  end
+
+  defp normalize_form(form) when is_map(form) do
+    form
+    |> Map.to_list()
+    |> Enum.sort_by(fn {key, _value} -> to_string(key) end)
+  end
 
   defp normalize_form(form) when is_list(form) do
     if Enum.all?(form, &match?({_, _}, &1)) do

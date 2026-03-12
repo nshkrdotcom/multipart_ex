@@ -1,6 +1,8 @@
 defmodule Multipart.Adapter.Finch do
   @moduledoc """
   Finch adapter for multipart bodies.
+
+  Produces Finch-compatible headers plus a streaming body wrapper.
   """
 
   alias Multipart.Encoder
@@ -8,6 +10,7 @@ defmodule Multipart.Adapter.Finch do
   @doc """
   Build Finch-ready headers and a streaming body.
   """
+  @doc group: "Integration"
   @spec build(Multipart.t() | Multipart.form() | [Multipart.Part.t()], keyword()) ::
           {[{binary(), binary()}], {:stream, Enumerable.t()}}
   def build(input, opts \\ []) do

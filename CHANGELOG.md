@@ -2,10 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
-## 0.1.0 - 2025-12-27
-### Added
-- Client-agnostic multipart/form-data builder with streaming support.
-- Explicit file inputs (`{:path, path}` and `{:content, content, filename}`) with no implicit path detection.
-- Serialization strategies (`:bracket`, `:dot`, `:flat`) with configurable list and nil handling.
-- Optional MIME type inference when `mime` is available; default to `application/octet-stream`.
-- Finch and Req adapters for request headers and bodies.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-03-11
+
+- Initial release.
+
+[Unreleased]: https://github.com/nshkrdotcom/multipart_ex/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nshkrdotcom/multipart_ex/releases/tag/v0.1.0

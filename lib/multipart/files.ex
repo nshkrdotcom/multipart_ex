@@ -1,6 +1,9 @@
 defmodule Multipart.Files do
   @moduledoc """
   File normalization helpers for multipart form parts.
+
+  This module powers `Multipart.Part.file/3` and normalizes explicit file inputs
+  such as `{:path, path}` and `{filename, content}` into validated parts.
   """
 
   alias Multipart.Part
@@ -18,6 +21,7 @@ defmodule Multipart.Files do
   @doc """
   Normalize supported file inputs into a multipart part.
   """
+  @doc group: "Construction"
   @spec to_part(binary(), file_input(), keyword()) :: Part.t()
   def to_part(name, input, opts \\ []) do
     case input do
@@ -45,6 +49,7 @@ defmodule Multipart.Files do
   @doc """
   Infer a content type from a filename when `mime` is available.
   """
+  @doc group: "Inspection"
   @spec infer_content_type(binary()) :: binary()
   def infer_content_type(filename) do
     if Code.ensure_loaded?(MIME) and function_exported?(MIME, :from_path, 1) do
@@ -105,6 +110,7 @@ defmodule Multipart.Files do
       params: %{"name" => to_string(name), "filename" => to_string(filename)},
       size: size
     }
+    |> Part.normalize()
   end
 
   defp has_header?(headers, name) do
