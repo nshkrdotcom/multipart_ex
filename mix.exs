@@ -59,7 +59,7 @@ defmodule Multipart.MixProject do
         "HexDocs" => "https://hexdocs.pm/multipart_ex",
         "Changelog" => "#{@source_url}/blob/master/CHANGELOG.md"
       },
-      files: ~w(lib CHANGELOG.md README.md mix.exs LICENSE),
+      files: ~w(lib assets CHANGELOG.md README.md mix.exs LICENSE),
       maintainers: ["nshkrdotcom"]
     ]
   end
