@@ -53,7 +53,7 @@ defmodule Multipart.MixProject do
     [
       name: "multipart_ex",
       description: description(),
-      licenses: ["Apache-2.0"],
+      licenses: ["MIT"],
       links: %{
         "GitHub" => @source_url,
         "HexDocs" => "https://hexdocs.pm/multipart_ex",

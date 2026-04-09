@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://hex.pm/packages/multipart_ex"><img alt="Hex.pm" src="https://img.shields.io/hexpm/v/multipart_ex.svg"></a>
   <a href="https://hexdocs.pm/multipart_ex"><img alt="HexDocs" src="https://img.shields.io/badge/docs-hexdocs-blue.svg"></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 </p>
 
 Client-agnostic `multipart/form-data` construction for Elixir.
@@ -199,3 +199,7 @@ mix docs
 
 HexDocs navigation includes the README, focused guides under `guides/`, grouped
 API modules, and the changelog.
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
